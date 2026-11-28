@@ -1,0 +1,187 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,float,caption,siunitx}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\renewcommand{\abstractname}{Resumen}\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}\renewcommand{\appendixname}{Apéndice}
+\sisetup{output-decimal-marker={,}}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../figuras/}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\qs}{q''}
+
+\title{Conducción en placa 2D no homogénea \\ Barrera aislante parcial y desvío del flujo}
+\author{Micaela Aramayo \\{\small Universidad Nacional de Salta \\ Facultad de Ciencias Exactas \\ Laboratorio II}}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Se estudia cuánto protege una barrera de baja conductividad y espesor finito a una región sensible de una placa de dos materiales cuando el calor puede rodearla a través de una abertura. La placa recibe un pulso de flujo (Neumann) en parte del borde izquierdo, intercambia calor con el ambiente por convección (Robin) en el borde derecho y está aislada en el resto. Se resuelve la conducción transitoria con volúmenes de control y un esquema totalmente implícito, con conservación del flujo en las interfaces mediante resistencias en serie. Se verificó el código con soluciones conocidas (error $<10^{-8}$\,K en capas estacionarias; balance global de energía al nivel del redondeo) y se estudió el refinamiento espacial y temporal. Frente a la placa sin barrera, la barrera continua reduce la temperatura máxima de la región protegida de \SI{3,50}{K} a \SI{1,23}{K} (valor alcanzado a \SI{4000}{s}, a\'un creciente) y retrasa de \SI{187}{s} a \SI{2932}{s} el instante en que se supera un exceso de \SI{1}{K}. Con una abertura de \SI{4}{cm} la protección depende de su posición: la abertura inferior (lejos de la región protegida) conserva buena parte del beneficio (pico \SI{2,74}{K}, retraso hasta \SI{705}{s}), mientras que la abertura superior (junto a ella) resulta peor que no tener barrera en cuanto a temperatura máxima (\SI{3,71}{K}). Por la abertura pasa más del 88\,\% de la energía que cruza la columna de la barrera. Proteger una zona eleva la temperatura de otra: la zona caliente sube hasta \SI{1,5}{K} (12\,\%). Una aproximación 1D de capas reproduce la barrera continua (diferencia $<0{,}5\,\%$), pero subestima por un factor $\approx 2{,}6$ la temperatura media de la región protegida cuando existe un camino lateral.
+\end{abstract}
+
+\section*{Introducción}
+Una barrera de baja conductividad térmica se usa para aislar una región sensible de una fuente de calor. Si la barrera no cubre todo el ancho de la pieza, el calor puede \emph{rodearla} por la abertura y la protección real queda determinada por la geometría del camino, no sólo por el material de la barrera. Una estimación 1D de capas en serie, que es la primera herramienta de diseño, ignora esos caminos.
+
+\noindent\textbf{Objetivo.} Cuantificar, para una placa de dos materiales con una barrera de espesor finito, cómo cambian la temperatura máxima de una región protegida, el retraso hasta un umbral común y el reparto del calor entre el paso por el material de la barrera y el desvío por la abertura, al comparar: placa sin barrera, barrera continua y barrera con abertura de ancho fijo en distintas posiciones (manteniendo el área de barrera y la energía de entrada), y establecer cuándo falla la aproximación de capas 1D.
+
+\section*{Metodología}
+\subsection*{Modelo físico}
+La placa es rectangular, de espesor uniforme $b$, con $L_x=\SI{0,30}{m}$ y $L_y=\SI{0,20}{m}$ (Fig.~\ref{fig:esq}). Las caras anterior y posterior están aisladas, por lo que el problema es 2D en $(x,y)$ y $b$ se simplifica en todos los balances. Hipótesis: propiedades constantes por región, contacto térmico perfecto entre materiales, sin fuente volumétrica, sin radiación. Con $\theta=T-T_\infty$:
+\begin{equation}
+\rho C_p\,\frac{\partial\theta}{\partial t}=\nabla\!\cdot(k\nabla\theta),\qquad \theta(x,y,0)=0 .
+\label{eq:cal}
+\end{equation}
+\begin{figure}[H]\centering
+\includegraphics[width=.75\textwidth]{fig01_esquema.png}
+\caption{Geometría y condiciones de borde. Material A (izquierda, caliente), barrera de espesor finito $t_b=\SI{2}{cm}$ en $x\in[0{,}14;0{,}16]$\,m con una abertura de ancho $w_o=\SI{4}{cm}$ (en el esquema, centrada; su posición es la variable de estudio), material B (derecha) y región protegida (ROI, verde) en $x\in[0{,}18;0{,}26]$, $y\in[0{,}12;0{,}18]$\,m.}
+\label{fig:esq}\end{figure}
+\paragraph{Condiciones de borde.} Borde izquierdo: Neumann, flujo entrante $q''_0=\SI{3e4}{W/m^2}$ en el tramo $y\in[0{,}02;0{,}08]$\,m durante $t_p=\SI{300}{s}$ (luego nulo), y flujo nulo en el resto del borde. Borde derecho: Robin, $-k\,\partial\theta/\partial n=h\,\theta_b$ con $h=\SI{40}{W/(m^2 K)}$ y $T_\infty=\SI{300}{K}$. Bordes superior e inferior: flujo nulo. La energía entregada es $E_{\rm in}=q''_0(y_2-y_1)\,b\,t_p=\SI{5400}{J}$ para $b=\SI{1}{cm}$, igual en todos los casos.
+\paragraph{Propiedades (valores didácticos, no de un material real).} A: $k=\SI{200}{W/(m K)}$, $\rho C_p=\SI{2,4e6}{J/(m^3 K)}$; B: $k=30$, $\rho C_p=\num{3,0e6}$; barrera: $k=\SI{0,5}{W/(m K)}$, $\rho C_p=\num{1,5e6}$. La resistencia por unidad de área de la barrera, $t_b/k=\SI{0,04}{m^2 K/W}$, equivale a la de $\SI{1,2}{m}$ de material B, mucho mayor que el tamaño de la placa. Las celdas de la columna de la barrera que corresponden a la abertura (y la columna completa en el caso sin barrera) pertenecen a A.
+\paragraph{Casos.} (i) sin barrera; (ii) barrera continua; (iii) barrera con abertura de $w_o=\SI{4}{cm}$ centrada en $y_c=0{,}02$ (inferior, tocando el borde), $0{,}10$ (central) y $0{,}18$\,m (superior). El área de barrera, $t_b(L_y-w_o)$, es la misma en los tres casos con abertura. Se agrega un barrido de $y_c$ entre 0,02 y 0,18\,m (extensión opcional). \textbf{Indicadores:} $\theta_{\max}^{\rm ROI}(t)$, el instante $t_{1\rm K}$ en que $\theta_{\max}^{\rm ROI}$ alcanza \SI{1}{K} (umbral común, interpolación lineal), la energía almacenada en la ROI y la energía acumulada que cruza la cara derecha de la columna de la barrera, separada en el tramo de material de barrera y el de abertura.
+
+\subsection*{Resolución numérica}
+Se usa una malla uniforme de celdas cuadradas ($h=\SI{5}{mm}$, $60\times40$ celdas, alineada con la barrera, la abertura y la ROI) y el esquema totalmente impl\'icito con $\Delta t=\SI{10}{s}$. Para la celda $P$ el balance extensivo es
+\begin{equation}
+C_P\,\frac{\theta_P^{n+1}-\theta_P^{n}}{\Delta t}=\sum_{f}G_f\big(\theta_{V(f)}^{n+1}-\theta_P^{n+1}\big)-G^{R}_P\theta_P^{n+1}+\Phi_{{\rm in},P}^{n+1},
+\label{eq:disc}
+\end{equation}
+con $C_P=\rho C_p V_P$. En una cara interior (incluidas las interfaces entre materiales) la conductancia suma las resistencias de ambos lados, $G_f=A_f/(\delta_P/k_P+\delta_V/k_V)$, con $\delta=h/2$ (Apéndice~A). En el borde Robin $G^R=A/(\delta/k+1/h)$ y en el borde Neumann la celda recibe $\Phi_{\rm in}=q''_0A\,f$ ($f$ es la fracción de la cara cubierta por el tramo activo) sin coeficiente ni vecino (Apéndice~B). El sistema $M\boldsymbol\theta^{n+1}=\mathbf{r}^n$, con $M=C/\Delta t+K+\mathrm{diag}(G^R)$, es simétrico, definido positivo y de diagonal estrictamente dominante (Apéndice~C); como $M$ no cambia entre pasos se factoriza una vez (LU dispersa) y se resuelve por sustitución en cada paso. Con Gauss - Seidel (ver Sec.~\ref{sec:ver}) se cuantifica el error iterativo si en lugar de la factorización se usara un método iterativo. Implementación: \texttt{codigo/barrera.py}; verificaciones: \texttt{codigo/verificaciones.py}; estudio y figuras: \texttt{codigo/estudio.py}.
+
+\section*{Resultados}
+\subsection*{Verificaciones}\label{sec:ver}
+Los resultados completos están en \texttt{resultados/verificaciones.txt}.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Neumann y conservación.} Placa homogénea aislada con flujo uniforme en $x=0$. La energía almacenada coincide con $q''A\,t$ con error relativo $\sim10^{-14}$, y con $q''_0<0$ (flujo saliente) la placa pierde exactamente la energía esperada ($-\SI{1200}{J}$): el signo y las unidades son correctos. El campo es uniforme en $y$ ($10^{-13}$\,K) y se compara con la solución en serie 1D: el error máximo es \SI{1,7e-2}{K} ($h=\SI{10}{mm}$, $\Delta t=\SI{5}{s}$), \SI{7,9e-3}{K} ($\SI{5}{mm}$, $\SI{2,5}{s}$) y \SI{2,0e-3}{K} ($\SI{5}{mm}$, $\SI{0,5}{s}$), sobre $\theta(0)\simeq\SI{17,5}{K}$; el error baja con $\Delta t$ (esquema de primer orden) y es peque\~no frente a la escala del problema.
+\item \textbf{Límite homogéneo.} Si la barrera tiene las propiedades del material base, las soluciones con barrera continua o con abertura coinciden con la de la placa sin barrera (diferencia exactamente nula).
+\item \textbf{Capas estacionarias.} A$|$barrera$|$B con flujo en toda la cara izquierda y Robin a la derecha: el error contra la solución analítica de resistencias en serie es $\le\SI{9e-9}{K}$ en $h=10$ y \SI{5}{mm} (el perfil es lineal por tramos, que el esquema reproduce exactamente), y la potencia cedida por Robin iguala a la entregada (\SI{60,0000}{W}).
+\item \textbf{Balance global.} En todos los casos, $\max_t|E_{\rm in}-E_{\rm alm}-E_{\rm cedida}|/E_{\rm in}<10^{-11}$ (Fig.~\ref{fig:bal}).
+\item \textbf{Error iterativo.} En el primer paso (abertura central, 2400 incógnitas), Gauss - Seidel necesita 214, 613 y 1047 barridos para bajar el residuo relativo a $10^{-3}$, $10^{-6}$ y $10^{-9}$; las diferencias con la solución directa son \SI{2e-2}{K}, \SI{2,3e-5}{K} y \SI{2,3e-8}{K}. Se adoptó la solución directa; un criterio basado sólo en un residuo relativo de $10^{-3}$ introduciría un error iterativo comparable a la diferencia entre algunos casos.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=.62\textwidth]{fig05_balance.png}
+\caption{Balance de energía (abertura central, $h=\SI{5}{mm}$, $\Delta t=\SI{10}{s}$): la suma de energía almacenada y cedida por el borde Robin (línea punteada) coincide con la entregada hasta $t_p$ y se mantiene constante después.}\label{fig:bal}
+\end{figure}
+
+\subsection*{Comparación de las configuraciones}
+La Tabla~\ref{tab:main} y la Fig.~\ref{fig:curvas} resumen la región protegida. Las Figs.~\ref{fig:mapa} y \ref{fig:flujo} muestran los campos y el reparto del calor.
+\begin{table}[H]\centering\small
+\input{tabla_principal.tex}
+\caption{Región protegida (ROI). $\theta_{\max}^{\rm ROI}$: máximo en $0\le t\le\SI{4000}{s}$; $t_{\rm pico}=\SI{4000}{s}$ significa que a\'un crece al terminar; $t_{1\rm K}$: instante en que se supera \SI{1}{K}; $E_{\rm ROI}^{\max}$: máxima energía almacenada en la ROI ($E_{\rm in}=\SI{5400}{J}$). $h=\SI{5}{mm}$, $\Delta t=\SI{10}{s}$.}\label{tab:main}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig03_curvas.png}
+\caption{Izquierda: $\theta_{\max}$ en la ROI; la línea punteada es el umbral de \SI{1}{K}. Derecha: energía almacenada en la ROI como porcentaje de la energía entregada.}\label{fig:curvas}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig02_mapas_t1000.png}
+\caption{Exceso térmico $\theta$ a $t=\SI{1000}{s}$ (misma escala de color). Las flechas indican la dirección del flujo de calor (longitud fija; calculado a partir de los flujos conservativos de las caras); el contorno cian marca la barrera y el rectángulo verde la ROI. Con abertura el calor se canaliza por ella. Los mapas a \SI{300}{s} están en \texttt{figuras/fig02\_mapas\_t300.png}.}\label{fig:mapa}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{tabla_flujos.tex}
+\caption{Zona caliente A y zona de B fuera de la ROI (máximos en el tiempo) y energía acumulada a \SI{4000}{s} que cruza la cara derecha de la columna de la barrera, por el tramo de material de barrera y por la abertura. En el caso sin barrera, toda la columna es abertura (material A).}\label{tab:flujos}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=.6\textwidth]{fig04_paso_vs_desvio.png}
+\caption{Energía acumulada a \SI{4000}{s} que cruza la columna de la barrera: a través del material de la barrera y a través de la abertura.}\label{fig:flujo}
+\end{figure}
+
+\paragraph{Lectura de los resultados.}
+La barrera continua reduce $\theta_{\max}^{\rm ROI}$ a un tercio (\SI{3,50}{K}$\to$\SI{1,23}{K}, y a\'un creciente a \SI{4000}{s}), reduce a un 36\,\% la energía que llega a la ROI (\SI{445}{J}$\to$\SI{161}{J}) y retrasa el umbral de \SI{1}{K} de \SI{187}{s} a \SI{2932}{s}. Con abertura, el pico depende de su posición: \SI{2,74}{K} (inferior), \SI{3,17}{K} (central) y \SI{3,71}{K} (superior), con retrasos de \SI{705}{s}, \SI{226}{s} y \SI{209}{s}. La abertura superior da una temperatura máxima mayor que la placa sin barrera. Entre el 88 y el 93\,\% de la energía que cruza la columna lo hace por la abertura (Tabla~\ref{tab:flujos}), aunque la abertura ocupa el 20\,\% de la altura.
+
+\paragraph{Efecto sobre otras zonas.} La temperatura máxima de la zona caliente A pasa de \SI{12,41}{K} (sin barrera) a \SI{13,87}{K} con barrera continua (+\SI{1,46}{K}, +12\,\%). Con la abertura inferior, la zona B fuera de la ROI alcanza \SI{5,55}{K} frente a \SI{4,71}{K} sin barrera (+\SI{0,84}{K}): se protege la ROI a costa de calentar más el sector de B próximo a la abertura.
+
+\subsection*{Aproximación de capas 1D}
+Se resolvió el modelo 1D de capas con el mismo código ($n_y=1$, flujo repartido en toda la altura, $q''_0(y_2-y_1)/L_y$). Para la barrera continua el pico de la temperatura media en la ROI es \SI{1,1156}{K} en 1D y \SI{1,1156}{K} en 2D; las curvas difieren en menos de \SI{5e-3}{K} ($<0{,}5\,\%$). Con la abertura central, en cambio, la temperatura media de la ROI llega a \SI{2,89}{K}, $2{,}6$ veces el valor 1D (Fig.~\ref{fig:1d}); la diferencia máxima entre la curva 2D con abertura y la 1D es de unos \SI{2,1}{K}.
+\begin{figure}[H]\centering
+\includegraphics[width=.62\textwidth]{fig06_capas_1D.png}
+\caption{Temperatura media en la ROI: 2D con barrera continua, 1D de capas y 2D con abertura central.}\label{fig:1d}
+\end{figure}
+
+\subsection*{Refinamiento espacial y temporal}
+\begin{table}[H]\centering\small
+\input{tabla_refinamiento.tex}
+\caption{$\theta_{\max}^{\rm ROI}$ (K) y $t_{1\rm K}$ (s) para tres tamaños de celda, $\Delta t=\SI{10}{s}$.}\label{tab:ref}
+\end{table}
+\begin{table}[H]\centering\small
+\input{tabla_dt.tex}
+\caption{Abertura central, $h=\SI{5}{mm}$: efecto del paso temporal.}\label{tab:dt}
+\end{table}
+Para la abertura central, el pico pasa de \SI{3,113}{K} a \SI{3,174}{K} y \SI{3,210}{K} al refinar de $h=10$ a 5 y \SI{2,5}{mm}; las diferencias sucesivas (0,061 y 0,036\,K) indican un orden de convergencia aparente cercano a 0,8, menor que el de segundo orden esperable en un problema suave, y sugieren un límite $\approx\SI{3,26}{K}$ por extrapolación. Para $t_{1\rm K}$ (251,6; 226,0; 214,4\,s) el orden aparente es $\approx1$ y el límite extrapolado $\approx\SI{205}{s}$. Con $h=\SI{5}{mm}$ el error espacial estimado es entonces de unos \SI{0,09}{K} (3\,\%) en el pico y de unos \SI{20}{s} (10\,\%) en $t_{1\rm K}$. El error temporal es menor: con $\Delta t=20, 10, 5, \SI{2,5}{s}$, $t_{1\rm K}=224{,}2;\ 226{,}0;\ 226{,}9;\ 227{,}4$\,s (primer orden; l\'imite $\approx\SI{227,8}{s}$), de modo que $\Delta t=\SI{10}{s}$ comete $\approx\SI{2}{s}$ (1\,\%). Lo importante es que el \emph{orden} de las configuraciones no cambia con la malla (Tabla~\ref{tab:ref}): la abertura superior supera a la placa sin barrera en el pico a las tres resoluciones (+0,11; +0,21 y +0,26\,K, creciente), y las posiciones se ordenan igual en pico y en retraso.
+
+\subsection*{Posición de la abertura (extensión)}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig07_barrido_posicion.png}
+\caption{Izquierda: $\theta_{\max}$ de la ROI en función del centro de la abertura (ancho \SI{4}{cm}); la línea punteada es la barrera continua. Derecha: máximos en la zona caliente A y en B fuera de la ROI.}\label{fig:bar}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{tabla_barrido.tex}
+\caption{Barrido de la posición de la abertura ($h=\SI{5}{mm}$).}\label{tab:bar}
+\end{table}
+En este barrido el pico de la ROI crece de forma monótona con $y_c$ (de \SI{2,74}{K} a \SI{3,71}{K}) y el tiempo hasta \SI{1}{K} baja de \SI{705}{s} a \SI{201}{s} en $y_c=0{,}12$\,m (mínimo) y luego se mantiene entre \SI{209}{s} y \SI{212}{s}. En la grilla de nueve posiciones evaluada, la mejor es la abertura m\'as alejada de la ROI ($y_c=0{,}02$\,m).
+
+\section*{Discusión}
+\textbf{Qué controla la protección.} Para la barrera continua el calor debe atravesar una resistencia equivalente a \SI{1,2}{m} de B, y el 1D de capas la describe bien porque no hay caminos laterales: el flujo es casi unidimensional y la barrera retrasa y reduce la llegada de calor. Con abertura, la barrera deja de ser el elemento que decide: por la abertura pasa 88--93\,\% de la energía que cruza la columna, y la protección queda determinada por la \emph{ubicación} del camino respecto de la ROI y de la fuente. El material A, de alta conductividad, uniformiza rápidamente su temperatura y entrega el calor al otro lado a través de la abertura donde \'esta se encuentre; el material B, de baja conductividad, difunde ese calor lentamente. Si la abertura está lejos de la ROI, el calor debe difundirse en B a lo largo de una distancia grande y la ROI se calienta menos y más tarde; si está junto a la ROI, el flujo, antes repartido en toda la altura, se concentra en la abertura vecina a la ROI. Esta es una interpretación consistente con los mapas de flujo y con el reparto de energía, no una demostración independiente.
+
+\textbf{Mejor protección aquí implica peor en otro lado.} Cerrar el paso eleva $\theta$ en la zona caliente (+12\,\% con barrera continua) porque la energía entregada, que no puede salir por la barrera, queda almacenada o se pierde sólo por el borde Robin. Con una abertura inferior, el sector de B próximo a ella se calienta más que sin barrera. La conclusión sobre una configuración depende, entonces, de qué región se quiere proteger.
+
+\textbf{Errores.} (i) \emph{Error iterativo}: nulo en la práctica porque se usa factorización directa; el residuo del sistema es de orden de redondeo y el balance global se cumple a $10^{-11}$, lo que sólo prueba que el sistema algebraico está bien resuelto, no que el modelo sea preciso. (ii) \emph{Error de discretización}: es la fuente dominante. La convergencia espacial es lenta (orden aparente $\approx0{,}8$--1) probablemente por las esquinas de la barrera, donde la solución es singular, y por el contraste de conductividades de cuatro \'ordenes de magnitud ($200$ a $0{,}5$). Los valores absolutos del retraso tienen del orden de 10\,\% de incertidumbre numérica a $h=\SI{5}{mm}$; las comparaciones cualitativas son robustas. (iii) \emph{Error temporal}: peque\~no ($\approx1\,\%$). (iv) \emph{Modelo}: valores didácticos, contacto perfecto, sin radiación y con propiedades constantes; los resultados indican tendencias, no predicen una pieza real.
+
+\textbf{Límites.} El estudio usa una sola geometría de ROI y de fuente (tramo inferior del borde izquierdo); el orden de las posiciones depende de ella. La abertura que toca el borde (en $y_c=0{,}02$ y $0{,}18$\,m) es un caso extremo. No se estudió sensibilidad al contraste de conductividades.
+
+\section*{Conclusiones}
+\begin{enumerate}[leftmargin=*]
+\item La barrera continua protege mucho más de lo que la barrera con abertura: reduce el pico de la región protegida de \SI{3,50}{K} a \SI{1,23}{K} (a\'un creciente a \SI{4000}{s}) y retrasa de \SI{187}{s} a \SI{2932}{s} el exceso de \SI{1}{K}.
+\item Con una abertura de \SI{4}{cm}, 88--93\,\% de la energía que cruza la columna lo hace por la abertura y la protección depende de su posición: en este modelo la abertura inferior conserva parte del beneficio (pico \SI{2,74}{K}, retraso \SI{705}{s}) y la superior, junto a la ROI, es peor que no tener barrera en el pico (\SI{3,71}{K} frente a \SI{3,50}{K}).
+\item Mejorar la protección de una zona eleva la temperatura de otra: la zona caliente sube hasta \SI{1,5}{K}; con abertura inferior se calienta más el sector de B próximo a ella.
+\item La aproximación 1D de capas coincide con el 2D para la barrera continua ($<0{,}5\,\%$) y falla, por un factor 2,6 en la temperatura media de la ROI, cuando hay un camino lateral.
+\item Los resultados cuantitativos conllevan una incertidumbre de discretización de $\sim$3\,\% en el pico y $\sim$10\,\% en el retraso a $h=\SI{5}{mm}$; las conclusiones de orden entre configuraciones son robustas al refinamiento.
+\end{enumerate}
+
+\paragraph{Contribuciones.} Trabajo individual. \textbf{Repositorio:} [completar enlace]. \textbf{Versión:} commit [completar identificador].
+
+\begin{thebibliography}{9}
+\bibitem{pat} S.~V. Patankar, \emph{Numerical Heat Transfer and Fluid Flow}, Hemisphere, 1980.
+\bibitem{inc} F.~P. Incropera, D.~P. DeWitt et al., \emph{Fundamentals of Heat and Mass Transfer}, Wiley.
+\bibitem{clase} J. Gutierrez, apuntes de clase y consignas de trabajo final, Laboratorio II, UNSa, 2026.
+\bibitem{sci} P. Virtanen et al., \emph{SciPy 1.0}, Nature Methods 17, 261 (2020).
+\end{thebibliography}
+
+\appendix
+
+\section*{Apéndice}
+\subsection*{A. Balance por volumen de control y flujo en interfaces}
+Integrando \eqref{eq:cal} en la celda $P$ y usando el teorema de la divergencia, con $\Phi_f$ la potencia que \emph{entra} por la cara $f$ ($\Phi_f=-A_f\,\mathbf q''\cdot\mathbf n_{\rm sal}$, $\mathbf q''=-k\nabla\theta$):
+\[
+C_P\frac{\dd\theta_P}{\dd t}=\sum_f\Phi_f,\qquad C_P=\rho C_pV_P .
+\]
+Todos los términos están en W y $b$ se simplifica. Para una cara entre $P$ y su vecino $V$, sea $\theta_f$ la temperatura de la cara. Con distancias $\delta_P$ y $\delta_V$ (centro--cara) y continuidad del flujo,
+\[
+k_P\frac{\theta_f-\theta_P}{\delta_P}=k_V\frac{\theta_V-\theta_f}{\delta_V}
+\;\Rightarrow\;
+\theta_f=\frac{(k_P/\delta_P)\theta_P+(k_V/\delta_V)\theta_V}{k_P/\delta_P+k_V/\delta_V}.
+\]
+La potencia que entra a $P$ es $\Phi=A\,k_P(\theta_f-\theta_P)/\delta_P=A(\theta_V-\theta_P)/(\delta_P/k_P+\delta_V/k_V)\equiv G_f(\theta_V-\theta_P)$. El flujo que sale de $V$ es el mismo, de modo que al sumar los balances los aportes de las caras interiores se cancelan. En malla uniforme, $\delta=h/2$ en cada lado. Con la barrera ($k=0{,}5$) junto a B ($k=30$), $G_f\approx 2k_{\rm barrera}\,b$, es decir, la resistencia de la barrera domina.
+
+\subsection*{B. Condiciones de borde Neumann y Robin}
+\textbf{Neumann.} Sea $\qs_{\rm sal}$ el flujo prescrito por unidad de área, positivo hacia afuera: $-k\nabla\theta\cdot\mathbf n_{\rm sal}=\qs_{\rm sal}$. La potencia que entra a la celda es $\Phi_b=-A_b\qs_{\rm sal}$, que por unidad de volumen vale $-\qs_{\rm sal}/\Delta x$ en el borde oeste (porque $A_b/V_P=1/\Delta x$). En el código se escribe el flujo \emph{entrante} $q''_0=-\qs_{\rm sal}>0$, de modo que $\Phi_{{\rm in},P}=q''_0A_bf$. En el esquema implícito esta potencia es independiente de $\theta$: no agrega coeficiente ni vecino y sólo se suma al segundo miembro, $r_P=C_P\theta_P^n/\Delta t+\Phi_{{\rm in},P}^{n+1}$. Un borde aislado ($\qs_{\rm sal}=0$) no aporta nada. Control: un flujo saliente positivo ($q''_0<0$) retira energía (verificado en V4).
+
+\textbf{Robin.} $-k\,\partial\theta/\partial n=h\theta_b$, con $\theta_b$ la temperatura de la cara. La potencia que sale por conducción desde el centro de la celda a la cara es $A\,k(\theta_P-\theta_b)/\delta$; igualada a la convectiva $A\,h\,\theta_b$,
+\[
+\theta_b=\frac{k/\delta}{h+k/\delta}\,\theta_P,\qquad
+\Phi_{\rm sal}=A\,h\,\theta_b=\frac{A}{\delta/k+1/h}\,\theta_P\equiv G^R\theta_P .
+\]
+$G^R$ suma las resistencias de conducción (media celda) y convectiva. En el esquema implícito $G^R$ se suma a la diagonal. $\theta_b$ se relaciona así con el valor en el centro de la celda.
+
+\subsection*{C. Esquema implícito, matriz y convergencia}
+Con Euler implícito, \eqref{eq:disc} se reordena como $M\boldsymbol\theta^{n+1}=C\boldsymbol\theta^n/\Delta t+\boldsymbol\Phi^{n+1}_{\rm in}$ con $M=C/\Delta t+K+\mathrm{diag}(G^R)$, donde $K_{PP}=\sum_fG_f$ y $K_{PV}=-G_f$. $K$ es simétrica con suma por filas nula (positiva semidefinida) y $G^R\ge0$, por lo que $M$ es simétrica y definida positiva, con $M_{PP}-\sum_{V}|M_{PV}|=C_P/\Delta t+G^R_P>0$ (diagonal estrictamente dominante: Jacobi y Gauss - Seidel convergen). Sumando \eqref{eq:disc} sobre todas las celdas, los aportes de las caras interiores se cancelan (flujo conservativo), y queda el balance global discreto, exacto para cualquier $\Delta t$:
+\[
+\sum_PC_P(\theta_P^{n+1}-\theta_P^n)=\Delta t\Big(\sum_P\Phi_{{\rm in},P}^{n+1}-\sum_PG^R_P\theta_P^{n+1}\Big).
+\]
+Sin fuentes, $\|\boldsymbol\theta\|_C$ no crece, y el esquema es incondicionalmente estable. Su error de truncamiento es $O(\Delta t)$ en el tiempo y $O(h^2)$ en el espacio para soluciones suaves; las esquinas de la barrera y el contraste de $k$ degradan el orden espacial observado (Sec.~\ref{sec:ver} y tablas de refinamiento).
+\end{document}

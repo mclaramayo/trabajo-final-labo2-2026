@@ -1,0 +1,1 @@
+Este trabajo es puramente numérico: no hay mediciones. Las entradas son los parámetros de codigo/barrera.py (diccionario P0).
