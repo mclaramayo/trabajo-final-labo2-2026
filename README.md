@@ -8,7 +8,7 @@ Micaela Aramayo
 # Contenido del repositorio
 -  [codigo](codigo): 
 -  [figuras](figuras)
--  [resultados](
--  informe
+-  [resultados]
+-  [informe](informe)
 
 # Requisitos
