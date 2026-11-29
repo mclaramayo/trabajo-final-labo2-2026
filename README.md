@@ -6,9 +6,9 @@ Barrera aislante pacial y desvío del flujo
 Micaela Aramayo
 
 # Contenido del repositorio
--  [codigo](codigo): 
--  [figuras](figuras)
--  [resultados]
--  [informe](informe)
+-  [codigo](codigo): código en Python
+-  [figuras](figuras): imágenes generadas para el informe
+-  [resultados](resultados): datos numéricos guardados
+-  [informe](informe): informe final 
 
 # Requisitos
