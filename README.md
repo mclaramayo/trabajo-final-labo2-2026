@@ -6,9 +6,17 @@ Barrera aislante pacial y desvío del flujo
 Micaela Aramayo
 
 # Contenido del repositorio
--  [codigo](codigo): código en Python
--  [figuras](figuras): imágenes generadas para el informe
--  [resultados](resultados): datos numéricos guardados
--  [informe](informe): informe final 
+-  `codigo/`: código en Python
+-  `resultados/`: salidas numéricas, tablas y registros
+-  `figuras/`: imágenes generadas para el informe
+-  `informe/`: fuente LaTeX, tablas y documento final
 
 # Requisitos
+- Python 3.11 o superior
+- Numpy
+- Scipy
+- Matplotlib
+
+Instalación de dependencias
+```bash
+pip install numpy scipy matplotlib
