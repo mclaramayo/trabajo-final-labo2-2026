@@ -9,7 +9,7 @@ Micaela Aramayo
 -  [`codigo/`](trabajo-final-labo2-2026/codigo): código en Python
 -  [`resultados/`](trabajo-final-labo2-2026/resultados): salidas numéricas, tablas y registros
 -  [`figuras/`](trabajo-final-labo2-2026/figuras): imágenes generadas para el informe
--  [`informe/`](trabajo-final-labo2-2026/informe): fuente LaTeX, tablas y documento final
+-  [`informe/`](trabajo-final-labo2-2026/informe): fuente LaTeX y tablas
 
 # Requisitos
 - Python 3.11 o superior
